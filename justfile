@@ -17,14 +17,14 @@ bin-dst := base-dir / 'bin' / name
 flatpak-bin-dst := flatpak-base-dir / 'bin' / name
 
 desktop := APPID + '.desktop'
-desktop-src := 'crates' / 'applet' / 'res' / desktop
+desktop-src := 'target' / 'xdgen' / 'app.desktop'
 desktop-dst := clean(rootdir / prefix) / 'share' / 'applications' / desktop
 
 metainfo := APPID + '.metainfo.xml'
-metainfo-src := 'crates' / 'applet' / 'res' / metainfo
+metainfo-src := 'target' / 'xdgen' / 'app.metainfo.xml'
 metainfo-dst := clean(rootdir / prefix) / 'share' / 'metainfo' / metainfo
 
-icons-src := 'crates' / 'applet' / 'res' / 'icons' / 'hicolor'
+icons-src := 'crates' / 'applet' / 'resources' / 'icons' / 'hicolor'
 icons-dst := clean(rootdir / prefix) / 'share' / 'icons' / 'hicolor'
 applications-dir := base-dir / 'share' / 'applications'
 
@@ -165,3 +165,12 @@ vendor:
 vendor-extract:
     rm -rf vendor
     tar pxf vendor.tar
+
+# Bump the workspace version, commit, and tag
+tag version:
+    find -type f -name Cargo.toml -exec sed -i '0,/^version/s/^version.*/version = "{{version}}"/' '{}' \; -exec git add '{}' \;
+    cargo check
+    cargo clean
+    git add Cargo.lock
+    git commit -m 'release: {{version}}'
+    git tag -a {{version}} -m ''
