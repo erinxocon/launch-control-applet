@@ -1,4 +1,4 @@
-name := 'cosmic-applet-launch-control'
+name := 'launch-control-applet'
 daemon-name := 'launch-control-daemon'
 export APPID := 'com.erinxocon.LaunchControlApplet'
 
@@ -85,7 +85,7 @@ dev *args:
 
 # Run with debug logs
 run *args:
-    env RUST_LOG=cosmic_tasks=info RUST_BACKTRACE=full cargo run -p cosmic-applet-launch-control --release {{args}}
+    env RUST_LOG=launch_control_applet=info RUST_BACKTRACE=full cargo run -p launch-control-applet --release {{args}}
 
 # Builds and installs the applet and daemon.
 # Run as your user (not `sudo just install`); the recipe uses sudo internally.
