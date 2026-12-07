@@ -2,6 +2,7 @@
 
 use cosmic::Apply;
 use cosmic::app::{Core, Task};
+use cosmic::cosmic_config::{self, CosmicConfigEntry};
 use cosmic::iced::futures::{SinkExt, StreamExt, channel::mpsc::channel};
 use cosmic::iced::platform_specific::shell::wayland::commands::popup::{destroy_popup, get_popup};
 use cosmic::iced::window::Id;
@@ -12,6 +13,7 @@ use cosmic::iced::widget::row;
 use cosmic::{Application, Element};
 use launch_control_protocol::{DeviceInfoDbus, LedCapabilities, LedMode};
 
+use crate::config::Config;
 use crate::dbus::LaunchControlProxy;
 use crate::fl;
 
@@ -52,6 +54,8 @@ pub struct LaunchControl {
     led_state: Option<LoadedState>,
     /// Last error reported by the daemon or the bus.
     error: Option<String>,
+    /// Persistent applet configuration.
+    config: Config,
 }
 
 #[derive(Debug, Clone)]
@@ -78,6 +82,7 @@ pub enum Message {
         speed: u8,
     },
     CommandFinished(Result<(), String>),
+    UpdateConfig(Config),
     Error(String),
 }
 
@@ -187,8 +192,16 @@ impl Application for LaunchControl {
     }
 
     fn init(core: Core, _flags: Self::Flags) -> (Self, Task<Self::Message>) {
+        let config = cosmic_config::Config::new(Self::APP_ID, Config::VERSION)
+            .map(|context| match Config::get_entry(&context) {
+                Ok(config) => config,
+                Err((_errors, config)) => config,
+            })
+            .unwrap_or_default();
         let app = LaunchControl {
             core,
+            selected: config.selected_device.clone(),
+            config,
             ..Default::default()
         };
 
@@ -205,89 +218,94 @@ impl Application for LaunchControl {
     }
 
     fn subscription(&self) -> Subscription<Self::Message> {
-        Subscription::run(|| {
-            let (mut tx, rx) = channel(16);
+        Subscription::batch(vec![
+            Subscription::run(|| {
+                let (mut tx, rx) = channel(16);
 
-            tokio::spawn(async move {
-                let connection = match connection().await {
-                    Ok(connection) => connection,
-                    Err(err) => {
-                        let _ = tx
-                            .send(Message::Error(format!("D-Bus connection failed: {err}")))
-                            .await;
-                        return;
-                    }
-                };
-                let proxy = match LaunchControlProxy::new(&connection).await {
-                    Ok(proxy) => proxy,
-                    Err(err) => {
-                        let _ = tx
-                            .send(Message::Error(format!("D-Bus proxy failed: {err}")))
-                            .await;
-                        return;
-                    }
-                };
-
-                let mut connected = match proxy.receive_device_connected().await {
-                    Ok(stream) => Box::pin(stream),
-                    Err(err) => {
-                        let _ = tx
-                            .send(Message::Error(format!("signal subscription failed: {err}")))
-                            .await;
-                        return;
-                    }
-                };
-                let mut disconnected = match proxy.receive_device_disconnected().await {
-                    Ok(stream) => Box::pin(stream),
-                    Err(err) => {
-                        let _ = tx
-                            .send(Message::Error(format!("signal subscription failed: {err}")))
-                            .await;
-                        return;
-                    }
-                };
-                let mut state_changed = match proxy.receive_led_state_changed().await {
-                    Ok(stream) => Box::pin(stream),
-                    Err(err) => {
-                        let _ = tx
-                            .send(Message::Error(format!("signal subscription failed: {err}")))
-                            .await;
-                        return;
-                    }
-                };
-
-                loop {
-                    tokio::select! {
-                        Some(signal) = connected.next() => {
-                            if let Ok(args) = signal.args() {
-                                let _ = tx.send(Message::DeviceConnected(args.info.clone())).await;
-                            }
+                tokio::spawn(async move {
+                    let connection = match connection().await {
+                        Ok(connection) => connection,
+                        Err(err) => {
+                            let _ = tx
+                                .send(Message::Error(format!("D-Bus connection failed: {err}")))
+                                .await;
+                            return;
                         }
-                        Some(signal) = disconnected.next() => {
-                            if let Ok(args) = signal.args() {
-                                let _ = tx
-                                    .send(Message::DeviceDisconnected(args.id.to_string()))
-                                    .await;
-                            }
+                    };
+                    let proxy = match LaunchControlProxy::new(&connection).await {
+                        Ok(proxy) => proxy,
+                        Err(err) => {
+                            let _ = tx
+                                .send(Message::Error(format!("D-Bus proxy failed: {err}")))
+                                .await;
+                            return;
                         }
-                        Some(signal) = state_changed.next() => {
-                            if let Ok(args) = signal.args() {
-                                let _ = tx
-                                    .send(Message::LedStateChanged {
-                                        id: args.id.to_string(),
-                                        mode: args.mode,
-                                        speed: args.speed,
-                                    })
-                                    .await;
-                            }
-                        }
-                        else => break,
-                    }
-                }
-            });
+                    };
 
-            rx
-        })
+                    let mut connected = match proxy.receive_device_connected().await {
+                        Ok(stream) => Box::pin(stream),
+                        Err(err) => {
+                            let _ = tx
+                                .send(Message::Error(format!("signal subscription failed: {err}")))
+                                .await;
+                            return;
+                        }
+                    };
+                    let mut disconnected = match proxy.receive_device_disconnected().await {
+                        Ok(stream) => Box::pin(stream),
+                        Err(err) => {
+                            let _ = tx
+                                .send(Message::Error(format!("signal subscription failed: {err}")))
+                                .await;
+                            return;
+                        }
+                    };
+                    let mut state_changed = match proxy.receive_led_state_changed().await {
+                        Ok(stream) => Box::pin(stream),
+                        Err(err) => {
+                            let _ = tx
+                                .send(Message::Error(format!("signal subscription failed: {err}")))
+                                .await;
+                            return;
+                        }
+                    };
+
+                    loop {
+                        tokio::select! {
+                            Some(signal) = connected.next() => {
+                                if let Ok(args) = signal.args() {
+                                    let _ = tx.send(Message::DeviceConnected(args.info.clone())).await;
+                                }
+                            }
+                            Some(signal) = disconnected.next() => {
+                                if let Ok(args) = signal.args() {
+                                    let _ = tx
+                                        .send(Message::DeviceDisconnected(args.id.to_string()))
+                                        .await;
+                                }
+                            }
+                            Some(signal) = state_changed.next() => {
+                                if let Ok(args) = signal.args() {
+                                    let _ = tx
+                                        .send(Message::LedStateChanged {
+                                            id: args.id.to_string(),
+                                            mode: args.mode,
+                                            speed: args.speed,
+                                        })
+                                        .await;
+                                }
+                            }
+                            else => break,
+                        }
+                    }
+                });
+
+                rx
+            }),
+            self.core
+                .watch_config::<Config>(Self::APP_ID)
+                .map(|update| Message::UpdateConfig(update.config)),
+        ])
     }
 
     fn view(&self) -> Element<'_, Self::Message> {
@@ -463,6 +481,8 @@ impl Application for LaunchControl {
             Message::LedStateLoaded(Err(err)) => self.error = Some(err),
             Message::SelectDevice(id) => {
                 self.selected = Some(id.clone());
+                self.config.selected_device = Some(id.clone());
+                self.save_config();
                 self.led_state = None;
                 let capabilities = self.capabilities_of(&id);
                 return Task::perform(load_state(id, capabilities), |result| {
@@ -543,6 +563,7 @@ impl Application for LaunchControl {
             }
             Message::CommandFinished(Ok(())) => self.error = None,
             Message::CommandFinished(Err(err)) => self.error = Some(err),
+            Message::UpdateConfig(config) => self.config = config,
             Message::Error(err) => self.error = Some(err),
         }
         Task::none()
@@ -554,6 +575,15 @@ impl Application for LaunchControl {
 }
 
 impl LaunchControl {
+    /// Persist the current configuration through cosmic-config.
+    fn save_config(&self) {
+        if let Ok(context) =
+            cosmic_config::Config::new(<Self as Application>::APP_ID, Config::VERSION)
+        {
+            let _ = self.config.write_entry(&context);
+        }
+    }
+
     /// LED capabilities of the device with the given wire id.
     fn capabilities_of(&self, id: &str) -> LedCapabilities {
         self.devices
