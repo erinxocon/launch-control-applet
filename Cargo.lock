@@ -1034,19 +1034,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cosmic-applet-launch-control"
-version = "0.1.0"
-dependencies = [
- "i18n-embed",
- "i18n-embed-fl",
- "launch-control-protocol",
- "libcosmic",
- "rust-embed",
- "tokio",
- "zbus 5.11.0",
-]
-
-[[package]]
 name = "cosmic-client-toolkit"
 version = "0.1.0"
 source = "git+https://github.com/pop-os/cosmic-protocols?rev=6254f50#6254f50abc6dbfccadc6939f80e20081ab5f9d51"
@@ -2945,6 +2932,19 @@ dependencies = [
  "arrayvec",
  "euclid",
  "smallvec",
+]
+
+[[package]]
+name = "launch-control-applet"
+version = "0.1.0"
+dependencies = [
+ "i18n-embed",
+ "i18n-embed-fl",
+ "launch-control-protocol",
+ "libcosmic",
+ "rust-embed",
+ "tokio",
+ "zbus 5.11.0",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=COSMIC Applet Launch Control
-Exec=cosmic-applet-launch-control
+Name=Launch Control
+Exec=launch-control-applet
 Terminal=false
 Type=Application
 StartupNotify=true

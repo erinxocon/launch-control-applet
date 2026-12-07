@@ -14,14 +14,14 @@ client can drive the same hardware without duplicating the privileged code.
 crates/
   protocol/   launch-control-protocol: shared types and D-Bus wire types
   daemon/     launch-control-daemon: privileged D-Bus service, owns the ECs
-  applet/     cosmic-applet-launch-control: COSMIC panel applet, D-Bus client
+  applet/     launch-control-applet: COSMIC panel applet, D-Bus client
 ```
 
 - **`launch-control-daemon`** runs as a system service, detects keyboards, and
   exposes LED control over the system bus. It probes the internal EC at startup,
   scans for USB Launch keyboards with hidapi, and watches `hidraw` with
   `tokio-udev` for hotplug (debounced, then rescanned — no polling).
-- **`cosmic-applet-launch-control`** adds a panel icon whose popup lists the
+- **`launch-control-applet`** adds a panel icon whose popup lists the
   connected keyboards and shows mode, speed, and brightness controls for the
   selected one. Controls are shown only for capabilities the device reports.
 - **`launch-control-protocol`** holds the types shared by both, including the
@@ -58,7 +58,7 @@ cargo build --release --workspace
 ```
 
 This produces `target/release/launch-control-daemon` and
-`target/release/cosmic-applet-launch-control`.
+`target/release/launch-control-applet`.
 
 ## Install
 
@@ -73,7 +73,7 @@ This installs:
 
 | Component | Destination |
 |---|---|
-| applet binary | `/usr/bin/cosmic-applet-launch-control` |
+| applet binary | `/usr/bin/launch-control-applet` |
 | desktop entry, metainfo, icons | `/usr/share/{applications,metainfo,icons}` |
 | daemon binary | `/usr/libexec/launch-control-daemon` |
 | D-Bus service | `/usr/share/dbus-1/system-services/` |
@@ -104,7 +104,7 @@ Run both processes on a private session bus, with no root and no install:
 dbus-run-session -- bash -c '
   LAUNCH_CONTROL_BUS=session LAUNCH_CONTROL_NO_UDEV=1 ./target/debug/launch-control-daemon &
   sleep 1
-  LAUNCH_CONTROL_BUS=session ./target/debug/cosmic-applet-launch-control
+  LAUNCH_CONTROL_BUS=session ./target/debug/launch-control-applet
 '
 ```
 
