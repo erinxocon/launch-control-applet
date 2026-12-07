@@ -1,5 +1,6 @@
 [Desktop Entry]
 Name=Launch Control
+Comment=Launch Keyboard Control
 Exec=launch-control-applet
 Terminal=false
 Type=Application

@@ -1,9 +1,12 @@
 [package]
 name = "launch-control-applet"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 license = "GPL-3.0"
-rust-version = "1.80"
+rust-version = "1.93"
+
+[build-dependencies]
+xdgen = "0.1"
 
 [dependencies]
 launch-control-protocol = { path = "../protocol" }
@@ -14,8 +17,22 @@ zbus = { version = "5.11", default-features = false, features = ["tokio"] }
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"
-default-features = false
-features = ["applet", "tokio", "wayland"]
+# See https://github.com/pop-os/libcosmic/blob/master/Cargo.toml for available features.
+features = [
+    # Applet support
+    "applet",
+    "applet-token",
+    # Uses cosmic-settings-daemon to watch for config file changes
+    "dbus-config",
+    # Support creating additional application windows.
+    "multi-window",
+    # Uses tokio as the executor for the runtime
+    "tokio",
+    # Add Wayland support to winit
+    "wayland",
+    # Windowing support for X11, Windows, Mac, & Redox
+    "winit",
+]
 
 [dependencies.i18n-embed]
 version = "0.16"

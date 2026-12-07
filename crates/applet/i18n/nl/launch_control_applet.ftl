@@ -1,4 +1,6 @@
 app-title = Launch Control
+app-comment = Launch-toetsenbordbediening
+app-keywords = COSMIC;toetsenbord;LED
 connected = Verbonden
 disconnected = Niet verbonden
 not-available = n.v.t.
