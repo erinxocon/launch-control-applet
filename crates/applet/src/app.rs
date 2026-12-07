@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+use cosmic::Apply;
 use cosmic::app::{Core, Task};
-use cosmic::iced::futures::{channel::mpsc::channel, SinkExt, StreamExt};
+use cosmic::iced::futures::{SinkExt, StreamExt, channel::mpsc::channel};
+use cosmic::iced::platform_specific::shell::wayland::commands::popup::{destroy_popup, get_popup};
 use cosmic::iced::window::Id;
 use cosmic::iced::{Limits, Subscription};
-use cosmic::iced_winit::commands::popup::{destroy_popup, get_popup};
-use cosmic::widget::{self, list, settings, Column};
-use cosmic::Apply;
+use cosmic::widget::{self, Column, list, settings};
 
 use cosmic::iced::widget::row;
 use cosmic::{Application, Element};
@@ -85,13 +85,15 @@ pub fn led_mode_option<'a, Msg: Clone + 'static>(
     item: impl Into<cosmic::Element<'a, Msg>>,
     msg_opt: impl Into<Option<Msg>> + Clone,
 ) -> cosmic::Element<'a, Msg> {
-    settings::item_row(vec![widget::row::with_capacity(2)
-        .push(item)
-        .push(widget::horizontal_space())
-        .push(widget::icon::from_name("go-next-symbolic").size(16).icon())
-        .align_y(cosmic::iced::Alignment::Center)
-        .spacing(cosmic::theme::spacing().space_s)
-        .into()])
+    settings::item_row(vec![
+        widget::row::with_capacity(2)
+            .push(item)
+            .push(widget::space::horizontal())
+            .push(widget::icon::from_name("go-next-symbolic").size(16).icon())
+            .align_y(cosmic::iced::Alignment::Center)
+            .spacing(cosmic::theme::spacing().space_s)
+            .into(),
+    ])
     .apply(widget::container)
     .class(cosmic::theme::Container::List)
     .apply(widget::button::custom)
@@ -369,9 +371,9 @@ impl Application for LaunchControl {
         let mut device_information = Column::new().push(model).push(firmware_version);
 
         device_information = device_information.push(Element::from(row!(
-            widget::horizontal_space(),
+            widget::space::horizontal(),
             connected,
-            widget::horizontal_space()
+            widget::space::horizontal()
         )));
 
         content = content.push(device_information);
@@ -546,7 +548,7 @@ impl Application for LaunchControl {
         Task::none()
     }
 
-    fn style(&self) -> Option<cosmic::iced_runtime::Appearance> {
+    fn style(&self) -> Option<cosmic::iced::theme::Style> {
         Some(cosmic::applet::style())
     }
 }

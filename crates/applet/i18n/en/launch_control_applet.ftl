@@ -1,4 +1,6 @@
 app-title = Launch Control
+app-comment = Launch Keyboard Control
+app-keywords = COSMIC;keyboard;LED
 connected = Connected
 disconnected = Disconnected
 not-available = n/a

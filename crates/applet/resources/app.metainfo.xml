@@ -14,7 +14,9 @@
     <p>Control your launch keyboard. Choose from predefined modes!</p>
   </description>
   <launchable type="desktop-id">com.erinxocon.LaunchControlApplet.desktop</launchable>
-  <icon type="remote" height="256" width="256">https://raw.githubusercontent.com/erinxocon/cosmic-applet-launch-control/main/crates/applet/res/icons/hicolor/256x256/apps/com.erinxocon.LaunchControlApplet.svg</icon>
+  <icon type="remote" height="256" width="256">https://raw.githubusercontent.com/erinxocon/cosmic-applet-launch-control/main/crates/applet/resources/icons/hicolor/256x256/apps/com.erinxocon.LaunchControlApplet.svg</icon>
+  <keywords>
+  </keywords>
   <screenshots>
   </screenshots>
   <provides>
